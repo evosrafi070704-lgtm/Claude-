@@ -55,27 +55,17 @@ jobs:
       - name: Prepare and validate signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PART_1: ${{ secrets.ANDROID_KEYSTORE_B64_PART_1 }}
-          KEYSTORE_PART_2: ${{ secrets.ANDROID_KEYSTORE_B64_PART_2 }}
-          KEYSTORE_PART_3: ${{ secrets.ANDROID_KEYSTORE_B64_PART_3 }}
-          KEYSTORE_PART_4: ${{ secrets.ANDROID_KEYSTORE_B64_PART_4 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          if [ -n "$KEYSTORE_PART_1" ] && [ -n "$KEYSTORE_PART_2" ] && [ -n "$KEYSTORE_PART_3" ] && [ -n "$KEYSTORE_PART_4" ]; then
-            export KEYSTORE_BASE64="$KEYSTORE_PART_1$KEYSTORE_PART_2$KEYSTORE_PART_3$KEYSTORE_PART_4"
-            echo "Using four-part keystore secret."
-          else
-            test -n "$KEYSTORE_BASE64" || { echo "Keystore Base64 secrets are missing"; exit 1; }
-            echo "Using single keystore secret."
-          fi
+          test -n "$KEYSTORE_BASE64" || { echo "ANDROID_KEYSTORE_BASE64 is empty"; exit 1; }
           test -n "$KEYSTORE_PASSWORD" || { echo "ANDROID_KEYSTORE_PASSWORD is empty"; exit 1; }
           test -n "$KEY_ALIAS" || { echo "ANDROID_KEY_ALIAS is empty"; exit 1; }
           python3 - <<'PY'
           import base64, os, re, sys
           raw = os.environ["KEYSTORE_BASE64"]
-          compact = re.sub(r"\\s+", "", raw)
+          compact = re.sub(r"\s+", "", raw)
           if not re.fullmatch(r"[A-Za-z0-9+/]*={0,2}", compact):
               print("ERROR: Base64 secret contains characters outside the Base64 alphabet.")
               sys.exit(1)
@@ -86,18 +76,12 @@ jobs:
           except Exception as exc:
               print("ERROR: Base64 secret cannot be decoded:", type(exc).__name__)
               sys.exit(1)
-          if len(data) < 100:
-              print("ERROR: Decoded keystore is unexpectedly small.")
+          if len(data) != 2752:
+              print(f"ERROR: Expected 2752 decoded bytes, got {len(data)}.")
               sys.exit(1)
           with open("debug.keystore", "wb") as f:
               f.write(data)
-          print(f"Base64 decoded successfully; keystore size: {len(data)} bytes.")
-          for i in range(1, 5):
-              part = os.environ.get(f"KEYSTORE_PART_{i}", "")
-              print(f"Part {i} length: {len(part)} characters.")
-          if len(data) != 2752:
-              print("ERROR: Expected 2752 bytes. One or more Base64 parts are incomplete.")
-              sys.exit(1)
+          print(f"Full ANDROID_KEYSTORE_BASE64 decoded successfully: {len(data)} bytes.")
           PY
           keytool -list -v -keystore debug.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS"
           echo "Keystore file and alias validated successfully."
