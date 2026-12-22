@@ -36,6 +36,54 @@ jobs:
           print("Removed custom debugConfig signing assignment; Gradle will use default debug signing.")
           PY
 
+      - name: Inspect Firebase App Check integration
+        run: |
+          echo "===== FIREBASE GRADLE CONFIG ====="
+          grep -nEi 'firebase|appcheck|vertex|generative' app/build.gradle.kts || true
+          if [ -f gradle/libs.versions.toml ]; then
+            echo "===== VERSION CATALOG ====="
+            grep -nEi 'firebase|appcheck|vertex|generative' gradle/libs.versions.toml || true
+          fi
+          echo "===== APP MANIFEST ====="
+          sed -n '1,240p' app/src/main/AndroidManifest.xml
+          echo "===== FIREBASE / AI SOURCE CONTEXT ====="
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          pats = re.compile(r'FirebaseAI|FirebaseAppCheck|AppCheck|DebugAppCheck|PlayIntegrityAppCheck|GenerativeModel|FirebaseVertexAI|firebase-ai|generativeModel|GoogleGenerativeAI', re.I)
+          roots = [Path("app/src/main")]
+          shown = 0
+          for root in roots:
+              for p in root.rglob("*"):
+                  if p.suffix.lower() not in {".kt", ".java", ".xml"} or not p.is_file():
+                      continue
+                  try:
+                      lines = p.read_text(errors="replace").splitlines()
+                  except Exception:
+                      continue
+                  hits = [i for i, line in enumerate(lines) if pats.search(line)]
+                  if not hits:
+                      continue
+                  print(f"--- {p} ({len(lines)} lines; hit lines {[i+1 for i in hits[:30]]}) ---")
+                  spans = []
+                  for i in hits:
+                      a, b = max(0, i-4), min(len(lines), i+5)
+                      if spans and a <= spans[-1][1]:
+                          spans[-1] = (spans[-1][0], max(spans[-1][1], b))
+                      else:
+                          spans.append((a,b))
+                  for a,b in spans:
+                      for j in range(a,b):
+                          print(f"{j+1}: {lines[j]}")
+                      print("...")
+                  shown += 1
+                  if shown >= 25:
+                      print("Stopped after 25 matching files.")
+                      raise SystemExit
+          if shown == 0:
+              print("No Firebase/App Check/AI integration references found under app/src/main.")
+          PY
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
