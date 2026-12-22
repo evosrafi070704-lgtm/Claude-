@@ -24,6 +24,25 @@ jobs:
           test -f gradlew
           chmod +x gradlew
 
+      - name: Inspect authentication implementation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          terms = ("GoogleSignIn", "CredentialManager", "GoogleIdToken", "signInWithCredential", "FirebaseAuth", "requestIdToken", "default_web_client_id", "google-services")
+          for p in Path("app").rglob("*"):
+              if not p.is_file() or p.suffix not in (".kt", ".java", ".xml", ".json", ".gradle", ".kts"):
+                  continue
+              try:
+                  lines = p.read_text(errors="ignore").splitlines()
+              except Exception:
+                  continue
+              hits = [(i, line.strip()) for i, line in enumerate(lines, 1) if any(t.lower() in line.lower() for t in terms)]
+              if hits:
+                  print(f"\\n### {p}")
+                  for i, line in hits:
+                      print(f"{i}: {line[:500]}")
+          PY
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
