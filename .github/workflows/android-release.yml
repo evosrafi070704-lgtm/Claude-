@@ -55,11 +55,21 @@ jobs:
       - name: Prepare and validate signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PART_1: ${{ secrets.ANDROID_KEYSTORE_B64_PART_1 }}
+          KEYSTORE_PART_2: ${{ secrets.ANDROID_KEYSTORE_B64_PART_2 }}
+          KEYSTORE_PART_3: ${{ secrets.ANDROID_KEYSTORE_B64_PART_3 }}
+          KEYSTORE_PART_4: ${{ secrets.ANDROID_KEYSTORE_B64_PART_4 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          test -n "$KEYSTORE_BASE64" || { echo "ANDROID_KEYSTORE_BASE64 is empty"; exit 1; }
+          if [ -n "$KEYSTORE_PART_1" ] && [ -n "$KEYSTORE_PART_2" ] && [ -n "$KEYSTORE_PART_3" ] && [ -n "$KEYSTORE_PART_4" ]; then
+            export KEYSTORE_BASE64="$KEYSTORE_PART_1$KEYSTORE_PART_2$KEYSTORE_PART_3$KEYSTORE_PART_4"
+            echo "Using four-part keystore secret."
+          else
+            test -n "$KEYSTORE_BASE64" || { echo "Keystore Base64 secrets are missing"; exit 1; }
+            echo "Using single keystore secret."
+          fi
           test -n "$KEYSTORE_PASSWORD" || { echo "ANDROID_KEYSTORE_PASSWORD is empty"; exit 1; }
           test -n "$KEY_ALIAS" || { echo "ANDROID_KEY_ALIAS is empty"; exit 1; }
           python3 - <<'PY'
