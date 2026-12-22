@@ -28,7 +28,7 @@ jobs:
           import re
           p = Path("app/build.gradle.kts")
           s = p.read_text()
-          pattern = r'(?m)^\\s*signingConfig\\s*=\\s*signingConfigs\\.getByName\\("debugConfig"\\)\\s*\\n'
+          pattern = r'(?m)^\s*signingConfig\s*=\s*signingConfigs\.getByName\("debugConfig"\)\s*\n'
           s2, count = re.subn(pattern, "", s)
           if count != 1:
               raise SystemExit(f"Expected exactly one debugConfig signing assignment, found {count}")
@@ -77,7 +77,7 @@ jobs:
           python3 - <<'PY'
           import base64, os, re, sys
           raw = os.environ["KEYSTORE_BASE64"]
-          compact = re.sub(r"\\s+", "", raw)
+          compact = re.sub(r"\s+", "", raw)
           if not re.fullmatch(r"[A-Za-z0-9+/]*={0,2}", compact):
               print("ERROR: Base64 secret contains characters outside the Base64 alphabet.")
               sys.exit(1)
