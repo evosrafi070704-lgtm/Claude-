@@ -79,11 +79,11 @@ jobs:
           if len(data) != 2752:
               print(f"ERROR: Expected 2752 decoded bytes, got {len(data)}.")
               sys.exit(1)
-          with open("debug.keystore", "wb") as f:
+          with open("release.keystore", "wb") as f:
               f.write(data)
           print(f"Full ANDROID_KEYSTORE_BASE64 decoded successfully: {len(data)} bytes.")
           PY
-          keytool -list -v -keystore debug.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS"
+          keytool -list -v -keystore release.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS"
           echo "Keystore file and alias validated successfully."
 
       - name: Build debug APK
@@ -105,14 +105,14 @@ jobs:
           test -n "$KEY_ALIAS"
           test -n "$KEY_PASSWORD"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
-            --ks debug.keystore \
+            --ks release.keystore \
             --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:KEYSTORE_PASSWORD \
             --key-pass env:KEY_PASSWORD \
             --out app/build/outputs/apk/debug/app-debug-signed.apk \
             app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug-signed.apk
-          rm -f debug.keystore
+          rm -f release.keystore
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
