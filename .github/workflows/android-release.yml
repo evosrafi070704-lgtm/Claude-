@@ -92,8 +92,14 @@ jobs:
           with open("debug.keystore", "wb") as f:
               f.write(data)
           print(f"Base64 decoded successfully; keystore size: {len(data)} bytes.")
+          for i in range(1, 5):
+              part = os.environ.get(f"KEYSTORE_PART_{i}", "")
+              print(f"Part {i} length: {len(part)} characters.")
+          if len(data) != 2752:
+              print("ERROR: Expected 2752 bytes. One or more Base64 parts are incomplete.")
+              sys.exit(1)
           PY
-          keytool -list -keystore debug.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          keytool -list -v -keystore debug.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS"
           echo "Keystore file and alias validated successfully."
 
       - name: Build debug APK
